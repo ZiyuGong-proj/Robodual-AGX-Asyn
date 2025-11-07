@@ -65,6 +65,24 @@ import torch
 logger = logging.getLogger(__name__)
 
 
+CALVIN_INSTRUCTION_SUFFIX = " Let's think step by step"
+
+
+def append_calvin_instruction_suffix(instruction: str) -> str:
+    """Append the reasoning suffix used for CALVIN language instructions."""
+
+    if isinstance(instruction, bytes):
+        instruction = instruction.decode("utf-8")
+    elif not isinstance(instruction, str):
+        instruction = str(instruction)
+
+    instruction = instruction.strip()
+    if not instruction.endswith("Let's think step by step"):
+        suffix = CALVIN_INSTRUCTION_SUFFIX if instruction else CALVIN_INSTRUCTION_SUFFIX.lstrip()
+        instruction = f"{instruction}{suffix}"
+    return instruction
+
+
 from torch.utils.data import Dataset, IterableDataset
 from transformers import PreTrainedTokenizerBase
 
@@ -465,8 +483,8 @@ class BaseCalvinDataset(Dataset):
         return {"lang": episode["language"]}
 
     def get_openvla_prompt(self, instruction: str, tokenized_action: str = None) -> str:
-    # print(tokenized_action)
-        return f"In: What action should the robot take to {instruction.lower()}?\nOut:" #+ tokenized_action + "</s>"
+        instruction = append_calvin_instruction_suffix(instruction)
+        return f"In: What action should the robot take to {instruction.lower()}?\nOut:"  # + tokenized_action + "</s>"
 
     def __getitem__(self, idx: Union[int, Tuple[int, int]], fixed_seed=False) -> Dict:
         """
@@ -536,7 +554,7 @@ class BaseCalvinDataset(Dataset):
             if idx != self.window_size - 1:
                 multistep_action += ' '
 
-        instruction = sequence["lang"]
+        instruction = append_calvin_instruction_suffix(sequence["lang"])
         conversation = [
             {"from": "human", "value": f"What action should the robot take to {instruction}?"},
             {"from": "gpt", "value": multistep_action},
