@@ -229,7 +229,7 @@ class DualSystemCalvinEvaluation(CalvinBaseModel):
         self.action_tokenizer = action_tokenizer
 
         self.temporal_size = 8
-        self._generalist_refresh_interval = 4
+        self._generalist_refresh_interval = 2
         self.temporal_mask = torch.flip(torch.triu(torch.ones(self.temporal_size, self.temporal_size, dtype=torch.bool)), dims=[1]).numpy()
         
         self.action_buffer = np.zeros((self.temporal_mask.shape[0], self.temporal_mask.shape[0], 7))
