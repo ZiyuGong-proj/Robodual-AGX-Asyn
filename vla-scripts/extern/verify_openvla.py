@@ -11,6 +11,8 @@ import torch
 from PIL import Image
 from transformers import AutoModelForVision2Seq, AutoProcessor
 
+from prismatic.vla.datasets.calvin_dataset import append_calvin_instruction_suffix
+
 # === Verification Arguments
 MODEL_PATH = "openvla/openvla-7b"
 SYSTEM_PROMPT = (
@@ -21,6 +23,7 @@ INSTRUCTION = "put spoon on towel"
 
 
 def get_openvla_prompt(instruction: str) -> str:
+    instruction = append_calvin_instruction_suffix(instruction)
     if "v01" in MODEL_PATH:
         return f"{SYSTEM_PROMPT} USER: What action should the robot take to {instruction.lower()}? ASSISTANT:"
     else:

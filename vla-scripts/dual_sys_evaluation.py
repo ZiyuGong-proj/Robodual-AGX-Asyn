@@ -17,6 +17,7 @@ from torch.cuda import nvtx
 
 
 from calvin_agent.models.calvin_base_model import CalvinBaseModel
+from prismatic.vla.datasets.calvin_dataset import append_calvin_instruction_suffix
 
 
 ###################################
@@ -197,6 +198,7 @@ class TimingAggregator:
         return 1.0 / mean
 
 def get_openvla_prompt(instruction: str, tokenized_action: str = None) -> str:
+    instruction = append_calvin_instruction_suffix(instruction)
     return f"In: What action should the robot take to {instruction.lower()}?\nOut:"
 
 
@@ -433,7 +435,8 @@ class DualSystemCalvinEvaluation(CalvinBaseModel):
         depth_image = torch.from_numpy(obs["depth_obs"]['depth_static']).unsqueeze(0).to(self.device) - self.depth_min / (self.depth_max - self.depth_min)
         depth_gripper = torch.from_numpy(obs["depth_obs"]['depth_gripper']).unsqueeze(0).to(self.device) - self.gripper_depth_min / (self.gripper_depth_max - self.gripper_depth_min)
 
-        prompt = get_openvla_prompt(instruction)
+        instruction_with_suffix = append_calvin_instruction_suffix(instruction)
+        prompt = get_openvla_prompt(instruction_with_suffix)
         inputs = self.processor(prompt, Image.fromarray(image)).to(self.device, dtype=torch.bfloat16)
 
 
@@ -491,7 +494,7 @@ class DualSystemCalvinEvaluation(CalvinBaseModel):
                     depth_obs=depth_image,
                     gripper_obs=(gripper_image, depth_gripper),
                     tactile_obs=tactile_image,
-                    lang=instruction,
+                    lang=instruction_with_suffix,
                     proprio=state,
                     hist_action=hist_action,
                 )
@@ -503,7 +506,7 @@ class DualSystemCalvinEvaluation(CalvinBaseModel):
                 depth_obs=depth_image,
                 gripper_obs=(gripper_image, depth_gripper),
                 tactile_obs=tactile_image,
-                lang=instruction,
+                lang=instruction_with_suffix,
                 proprio=state,
                 hist_action=hist_action,
             )
